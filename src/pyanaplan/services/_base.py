@@ -123,12 +123,34 @@ class ServiceBase:
                     values = candidate
                     break
             if values is None:
+                if ServiceBase._is_empty_collection_envelope(payload, keys):
+                    return []
                 raise PyanaplanValidationError("Anaplan collection response has an unexpected shape")
         else:
             raise PyanaplanValidationError("Anaplan collection response has an unexpected shape")
         if not all(isinstance(item, Mapping) for item in values):
             raise PyanaplanValidationError("Anaplan collection contains an invalid resource record")
         return values
+
+    @staticmethod
+    def _is_empty_collection_envelope(
+        payload: Mapping[str, Any], keys: tuple[str, ...]
+    ) -> bool:
+        """Return True when Anaplan omits the collection key for an empty result."""
+        if any(key in payload for key in keys):
+            return False
+        meta = payload.get("meta")
+        if not isinstance(meta, Mapping):
+            return False
+        paging = meta.get("paging")
+        if not isinstance(paging, Mapping):
+            return False
+        total_size = paging.get("totalSize")
+        current_page_size = paging.get("currentPageSize")
+        return (
+            (not isinstance(total_size, bool) and total_size == 0)
+            or (not isinstance(current_page_size, bool) and current_page_size == 0)
+        )
 
     @staticmethod
     def _validate_non_empty(value: str, resource: str) -> None:

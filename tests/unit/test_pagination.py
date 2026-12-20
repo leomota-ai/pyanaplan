@@ -244,3 +244,30 @@ def test_malformed_or_stalled_pagination_raises_validation_error(
 
     with pytest.raises(PyanaplanValidationError):
         model.modules()
+
+
+def test_exports_returns_empty_list_when_collection_key_omitted_and_paging_empty() -> None:
+    transport = MagicMock()
+    transport.request.side_effect = [
+        response({"model": {"id": "m-1", "name": "Planning", "currentWorkspaceId": "w-1"}}),
+        response(
+            {
+                "meta": {"paging": {"currentPageSize": 0, "offset": 0, "totalSize": 0}},
+                "status": {"code": 200, "message": "Success"},
+            }
+        ),
+    ]
+    model = Client(transport=transport).model("w-1", "m-1")
+    assert model.exports() == []
+
+
+def test_records_still_rejects_invalid_or_unexpected_collection_shapes() -> None:
+    from pyanaplan.services._base import ServiceBase
+
+    with pytest.raises(PyanaplanValidationError, match="unexpected shape"):
+        ServiceBase._records(
+            {"exports": "invalid", "meta": {"paging": {"totalSize": 0}}},
+            "exports",
+        )
+    with pytest.raises(PyanaplanValidationError, match="unexpected shape"):
+        ServiceBase._records({"unexpected": 1}, "exports")
