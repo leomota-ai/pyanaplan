@@ -93,7 +93,7 @@ with Client.from_env_file(".env") as client:
     model = client.model("Finance", "FP&A")
 
     task = model.process("Nightly Refresh").run(wait=True, timeout=600.0)
-    print(task.status(), task.result())
+    print(task.status, task.result)
 
     # Optional pandas export
     df = model.export("Sales Export").to_dataframe()
